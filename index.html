@@ -42,7 +42,7 @@ footer{background:#0c3042;color:#fff;padding:35px 7vw;display:flex;align-items:c
 .album-entry h2{margin:0 0 8px;color:var(--navy);font:normal clamp(27px,5vw,45px)/1.04 Georgia,serif;letter-spacing:-.025em}
 .album-entry-copy>p:not(.album-entry-kicker){margin:0;color:#4e6268;font-size:14px;line-height:1.5}
 .album-entry-link{display:inline-flex;align-items:center;gap:.65em;min-height:44px;margin-top:17px;padding:10px 17px;border-radius:999px;background:#123b52;color:white!important;font-weight:800;font-size:13px;text-decoration:none;line-height:1.2}
-.album-entry-link:hover{background:#214d63}.album-entry-link:focus-visible{outline:3px solid #a77524;outline-offset:4px}.album-entry-art{display:block;width:100%;height:auto}
+.album-entry-link:hover{background:#214d63}.album-entry-link.npf-decor-link{background:#fcf7ec;color:#244938!important;border:1px solid #d9c9a8;margin-right:4px}.album-entry-link.npf-decor-link:hover{background:#f4e8ce}.album-entry-link:focus-visible{outline:3px solid #a77524;outline-offset:4px}.album-entry-art{display:block;width:100%;height:auto}
 @media(max-width:480px){.album-entry{grid-template-columns:minmax(0,1fr) 74px;gap:7px}.album-entry-art{align-self:start}.album-entry-link{padding-inline:13px;margin-top:14px}}
 @media(max-width:350px){.album-entry{grid-template-columns:minmax(0,1fr) 47px}.album-entry-copy>p:not(.album-entry-kicker){font-size:13px}}
 </style>
@@ -241,6 +241,7 @@ footer{background:#0c3042;color:#fff;padding:35px 7vw;display:flex;align-items:c
     <h2 id="album-entry-title">Álbumes por día</h2>
     <p>Elegí una fecha y reviví ese encuentro.</p>
     <a class="album-entry-link" href="./galeria-albumes.html">Buscá tus fotos por fecha <span aria-hidden="true">→</span></a>
+    <a class="album-entry-link npf-decor-link" href="./decoraciones.html">Ver decoraciones <span aria-hidden="true">→</span></a>
   </div>
   <svg class="album-entry-art" viewBox="0 0 152 126" fill="none" aria-hidden="true" focusable="false">
     <circle cx="77" cy="65" r="50" fill="#f0e5cc" opacity=".72"/>
@@ -507,7 +508,7 @@ $('sendTree').onclick=async()=>{
 
 let galleryPhotos=[],visibleGalleryPhotos=[],galleryIndex=0,activeView='home',galleryFilter='photos';
 let npfFamilyItems=[],npfFamilyBatch=0,npfFamilyBusy=false,npfFamilyError=false;
-const npfFamilyBatches=13,npfFamilyTotal=415;
+const npfFamilyBatches=14,npfFamilyTotal=453;
 function npfPresentFamilyButton(){
  const el=$('npfFamilyMore');if(!el)return;
  el.hidden=galleryFilter!=='photos'||npfFamilyBatch>=npfFamilyBatches;
