@@ -98,6 +98,7 @@ footer{background:#0c3042;color:#fff;padding:35px 7vw;display:flex;align-items:c
   </div>
   <div class="gallery-tabs" role="tablist" aria-label="Elegir galería"><button class="gallery-tab active" type="button" data-gallery-filter="photos" onclick="setGalleryFilter('photos')">Fotos familiares</button><button class="gallery-tab" type="button" data-gallery-filter="letters" onclick="setGalleryFilter('letters')">Cartas a Papá Noel</button><button class="gallery-tab" type="button" data-gallery-filter="trees" onclick="setGalleryFilter('trees')">Arbolitos de Navidad</button></div>
   <div id="publicGallery" class="public-gallery"><div class="gallery-loading">Cargando recuerdos…</div></div>
+  <style>#npfFamilyMore[hidden]{display:none!important}</style><div id="npfFamilyPaging" style="text-align:center;margin:22px auto 0"><p id="npfFamilyStatus" role="status" style="color:var(--muted)"></p><button id="npfFamilyMore" type="button" class="btn ghost" onclick="npfLoadNextFamily()" hidden>Ver más fotos</button></div>
   <p class="gallery-note">Las imágenes se publican únicamente cuando fueron aprobadas y de acuerdo con las autorizaciones otorgadas.</p>
 </section>
 
@@ -345,6 +346,35 @@ $('sendTree').onclick=async()=>{
 }
 
 let galleryPhotos=[],visibleGalleryPhotos=[],galleryIndex=0,activeView='home',galleryFilter='photos';
+let npfFamilyItems=[],npfFamilyBatch=0,npfFamilyBusy=false,npfFamilyError=false;
+const npfFamilyBatches=11,npfFamilyTotal=393;
+function npfPresentFamilyButton(){
+ const el=$('npfFamilyMore');if(!el)return;
+ el.hidden=galleryFilter!=='photos'||npfFamilyBatch>=npfFamilyBatches;
+ el.disabled=npfFamilyBusy;
+ el.textContent=npfFamilyBusy?'Cargando fotos…':npfFamilyError?'Reintentar cargar fotos':npfFamilyBatch===0?'Cargar fotos de los álbumes':'Ver más fotos';
+ const n=$('npfFamilyStatus'); if(n) n.textContent=galleryFilter==='photos'&&npfFamilyItems.length?'Mostrando '+npfFamilyItems.length+' de '+npfFamilyTotal+' fotos de los álbumes.':'';
+}
+async function npfLoadNextFamily(){
+ if(galleryFilter!=='photos'||npfFamilyBusy||npfFamilyBatch>=npfFamilyBatches)return;
+ npfFamilyBusy=true;npfFamilyError=false;npfPresentFamilyButton();
+ const next=npfFamilyBatch+1;
+ try{
+  const res=await fetch('./fotos-familiares-v1-'+String(next).padStart(2,'0')+'.json');
+  if(!res.ok)throw new Error('No se pudo cargar');
+  const chunk=await res.json();
+  if(!Array.isArray(chunk)||!chunk.length||chunk.some(x=>x.kind!=='photo'||!/^data:image\/webp;base64,/.test(x.url)||!/^event-photos\//.test(x.storage_path)))throw new Error('Fotos no válidas');
+  npfFamilyItems=npfFamilyItems.concat(chunk);npfFamilyBatch=next;
+ }catch(_){npfFamilyError=true}
+ finally{
+  npfFamilyBusy=false;
+  if(activeView==='gallery'&&galleryFilter==='photos'){
+   if(!$('galleryLightbox')?.classList.contains('open'))renderPublicGallery();
+   const button=$('npfFamilyMore');if(!button?.hidden&&document.activeElement===document.body)button.focus({preventScroll:true});
+  }
+  npfPresentFamilyButton();
+ }
+}
 function ensureGalleryLightbox(){if($('galleryLightbox'))return;document.body.insertAdjacentHTML('beforeend','<div id="galleryLightbox" class="gallery-lightbox" onclick="if(event.target===this)closeGalleryLightbox()"><button class="gallery-close" type="button" aria-label="Cerrar" onclick="closeGalleryLightbox()">×</button><button class="gallery-prev" type="button" aria-label="Foto anterior" onclick="galleryMove(-1)">‹</button><img id="galleryLightboxImg" alt="Foto ampliada"><button class="gallery-next" type="button" aria-label="Foto siguiente" onclick="galleryMove(1)">›</button><div id="galleryCounter" class="gallery-counter"></div></div>')}
 function openGalleryLightbox(index){ensureGalleryLightbox();galleryIndex=index;renderGalleryLightbox();$('galleryLightbox').classList.add('open');document.body.style.overflow='hidden'}
 function isGalleryVideo(item){return String(item?.mime_type||'').startsWith('video/')||/\.(mp4|webm|mov)$/i.test(item?.storage_path||'')}
@@ -352,9 +382,9 @@ function renderGalleryLightbox(){const photo=visibleGalleryPhotos[galleryIndex];
 function galleryMove(delta){if(!visibleGalleryPhotos.length)return;galleryIndex=(galleryIndex+delta+visibleGalleryPhotos.length)%visibleGalleryPhotos.length;renderGalleryLightbox()}
 function closeGalleryLightbox(){$('galleryLightboxImg')?.pause?.();if(!$('galleryLightbox'))return;$('galleryLightbox').classList.remove('open');document.body.style.overflow=''}
 function mediaKind(item){const path=String(item?.storage_path||'').toLowerCase();if(item?.kind==='letter'||path.startsWith('letters/'))return'letters';if(item?.kind==='tree'||path.startsWith('trees/'))return'trees';return'photos'}
-function renderPublicGallery(){const box=$('publicGallery');if(!box)return;const info={photos:['Fotos familiares','Recuerdos compartidos por las familias y aprobados por nuestro equipo.'],letters:['Cartas a Papá Noel','Un rincón especial para los deseos que llegaron a nuestro buzón navideño.'],trees:['Arbolitos de Navidad','Así se enciende la Navidad en los hogares de Parquefield.']}[galleryFilter];$('gallerySectionTitle').textContent=info[0];$('gallerySectionText').textContent=info[1];document.querySelectorAll('[data-gallery-filter]').forEach(b=>b.classList.toggle('active',b.dataset.galleryFilter===galleryFilter));visibleGalleryPhotos=galleryPhotos.filter(item=>mediaKind(item)===galleryFilter);if(galleryFilter==='letters'&&Array.isArray(window.npfCartitasRevisadas))visibleGalleryPhotos=visibleGalleryPhotos.concat(window.npfCartitasRevisadas);if(!visibleGalleryPhotos.length){box.innerHTML='<div class="gallery-empty"><strong>Todavía no hay publicaciones en esta galería.</strong><br>Cuando el equipo apruebe los primeros envíos van a aparecer acá.</div>';return}box.innerHTML=visibleGalleryPhotos.map((item,i)=>{const kind=mediaKind(item),label=kind==='letters'?'Carta a Papá Noel':kind==='trees'?'Arbolito de Navidad':'Foto familiar',badge=kind==='letters'?'✉ Carta a Papá Noel':kind==='trees'?'★ Arbolito de Navidad':'';return '<button class="gallery-card" type="button" onclick="openGalleryLightbox('+i+')" aria-label="Abrir '+label.toLowerCase()+' '+(i+1)+'">'+(isGalleryVideo(item)?'<video src="'+esc(item.url)+'" preload="metadata" muted playsinline></video><span class="gallery-card-badge">▶ Video</span>':'<img src="'+esc(item.url)+'" alt="'+label+'" loading="lazy" decoding="async">')+(badge?'<span class="gallery-card-badge">'+badge+'</span>':'')+'</button>'}).join('')}
-function setGalleryFilter(filter){galleryFilter=['photos','letters','trees'].includes(filter)?filter:'photos';renderPublicGallery()}
-async function loadPublicGallery(){const box=$('publicGallery');if(!box)return;box.innerHTML='<div class="gallery-loading">Cargando recuerdos…</div>';try{const response=await fetch(SUPABASE_URL+'/functions/v1/quick-processor',{headers:{apikey:SUPABASE_KEY}});if(!response.ok)throw new Error();const data=await response.json();const approved=Array.isArray(data?.media)?data.media:[];galleryPhotos=approved.filter(x=>x?.url&&x?.storage_path);renderPublicGallery()}catch(e){box.innerHTML='<div class="gallery-empty">No pudimos cargar la galería en este momento. Volvé a intentarlo más tarde.</div>'}}
+function renderPublicGallery(){const box=$('publicGallery');if(!box)return;const info={photos:['Fotos familiares','Todas las fotos de los encuentros y los recuerdos compartidos por las familias.'],letters:['Cartas a Papá Noel','Un rincón especial para los deseos que llegaron a nuestro buzón navideño.'],trees:['Arbolitos de Navidad','Así se enciende la Navidad en los hogares de Parquefield.']}[galleryFilter];$('gallerySectionTitle').textContent=info[0];$('gallerySectionText').textContent=info[1];document.querySelectorAll('[data-gallery-filter]').forEach(b=>b.classList.toggle('active',b.dataset.galleryFilter===galleryFilter));visibleGalleryPhotos=galleryPhotos.filter(item=>mediaKind(item)===galleryFilter);if(galleryFilter==='photos'){const seen=new Set();visibleGalleryPhotos=visibleGalleryPhotos.concat(npfFamilyItems).filter(x=>{const k=x.url;if(seen.has(k))return false;seen.add(k);return true});}npfPresentFamilyButton();if(galleryFilter==='letters'&&Array.isArray(window.npfCartitasRevisadas))visibleGalleryPhotos=visibleGalleryPhotos.concat(window.npfCartitasRevisadas);if(!visibleGalleryPhotos.length){box.innerHTML='<div class="gallery-empty"><strong>Todavía no hay publicaciones en esta galería.</strong><br>Cuando el equipo apruebe los primeros envíos van a aparecer acá.</div>';return}box.innerHTML=visibleGalleryPhotos.map((item,i)=>{const kind=mediaKind(item),label=kind==='letters'?'Carta a Papá Noel':kind==='trees'?'Arbolito de Navidad':'Foto familiar',badge=kind==='letters'?'✉ Carta a Papá Noel':kind==='trees'?'★ Arbolito de Navidad':(item.dateLabel?esc(item.dateLabel):'');return '<button class="gallery-card" type="button" onclick="openGalleryLightbox('+i+')" aria-label="Abrir '+label.toLowerCase()+' '+(i+1)+'">'+(isGalleryVideo(item)?'<video src="'+esc(item.url)+'" preload="metadata" muted playsinline></video><span class="gallery-card-badge">▶ Video</span>':'<img src="'+esc(item.url)+'" alt="'+label+'" loading="lazy" decoding="async">')+(badge?'<span class="gallery-card-badge">'+badge+'</span>':'')+'</button>'}).join('')}
+function setGalleryFilter(filter){galleryFilter=['photos','letters','trees'].includes(filter)?filter:'photos';renderPublicGallery();if(galleryFilter==='photos'&&npfFamilyBatch===0)npfLoadNextFamily()}
+async function loadPublicGallery(){const box=$('publicGallery');if(!box)return;box.innerHTML='<div class="gallery-loading">Cargando recuerdos…</div>';try{const response=await fetch(SUPABASE_URL+'/functions/v1/quick-processor',{headers:{apikey:SUPABASE_KEY}});if(!response.ok)throw new Error();const data=await response.json();const approved=Array.isArray(data?.media)?data.media:[];galleryPhotos=approved.filter(x=>x?.url&&x?.storage_path);renderPublicGallery();if(galleryFilter==='photos'&&npfFamilyBatch===0)npfLoadNextFamily()}catch(e){if(galleryFilter==='photos'){renderPublicGallery();if(npfFamilyBatch===0)npfLoadNextFamily();return}box.innerHTML='<div class="gallery-empty">No pudimos cargar la galería en este momento. Volvé a intentarlo más tarde.</div>'}}
 function showView(view,updateHash=true){const gallery=view==='gallery';activeView=gallery?'gallery':'home';$('homeView').style.display=gallery?'none':'';$('galleryView').classList.toggle('active',gallery);if(updateHash)history.replaceState(null,'',gallery?'#galeria':'#inicio');if(!gallery)window.scrollTo({top:0,behavior:'smooth'});else{window.scrollTo({top:0,behavior:'smooth'});loadPublicGallery()}document.querySelectorAll('.top nav a[data-view="gallery"]').forEach(a=>a.classList.toggle('active',gallery));document.querySelector('.top nav')?.classList.remove('open')}
 function showGalleryView(filter='photos'){galleryFilter=filter;showView('gallery',true)}
 function showHomeView(){showView('home',true)}
