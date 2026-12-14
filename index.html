@@ -153,6 +153,34 @@ footer{background:#0c3042;color:#fff;padding:35px 7vw;display:flex;align-items:c
  .npf-buzon svg{width:min(100%,200px)}
 }
 </style>
+<style id="npf-brand-sparkle">
+/* Decorative, one play per page load. Never covers the controls or the page. */
+.top>a.brand{position:relative}
+.top>a.brand::before,.top>a.brand::after{content:"";position:absolute;left:33px;top:7px;display:block;width:19px;height:19px;pointer-events:none;opacity:0}
+.top>a.brand::before{border-radius:50%;background:radial-gradient(circle,#edbd63 0%,#f2ce80b5 24%,transparent 69%)}
+.top>a.brand::after{clip-path:polygon(50% 0,58% 41%,100% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 41%);background:linear-gradient(135deg,#fff6d8 10%,#d4992d 56%,#f1ce79 82%)}
+@media(prefers-reduced-motion:no-preference){
+ .top>a.brand::before{animation:npf-brand-glint .76s .15s ease-out 1 both}
+ .top>a.brand::after{animation:npf-brand-glint .72s .15s ease-out 1 both}
+}
+@keyframes npf-brand-glint{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.28)}
+ 32%{opacity:.98;transform:translate(-50%,-50%) scale(1.14)}
+ 60%{opacity:.7;transform:translate(-50%,-50%) scale(.89)}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(.35)}
+}
+@media(max-width:760px){.top>a.brand::before,.top>a.brand::after{left:31px}}
+</style>
+<style id="npf-hoy-card-css">
+#npfHoyCard[hidden]{display:none}
+.npf-hoy-card{width:min(calc(100% - 48px),1216px);margin:13px auto 0;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:15px 20px;border:1px solid #d9b579;border-radius:17px;background:#fff8e9;color:#244136}
+.npf-hoy-card-main{display:flex;gap:13px;align-items:center}
+.npf-hoy-card-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:50%;background:#f3e3c7;color:#80531e;font-size:21px}
+.npf-hoy-card h2{margin:0 0 4px;font-size:12px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:.1em;color:#795426}
+.npf-hoy-card p{margin:0;font-size:clamp(16px,2.4vw,22px);font-weight:800;line-height:1.2}
+.npf-hoy-card-time{margin:0;display:block;color:#55351a;font-size:14px;line-height:1.35;font-weight:750}
+@media(max-width:620px){.npf-hoy-card{width:calc(100% - 26px);padding:12px 14px;gap:9px;align-items:flex-start;flex-direction:column}.npf-hoy-card-time{margin-left:53px}}
+</style>
 </head>
 <body>
 <header class="top"><a class="brand" href="#inicio"><span class="mark">NPF</span><span id="brandName">Navidad<br>Parquefield</span></a><nav><a href="#inicio">Inicio</a><a href="#nosotros">Conocenos</a><a href="#villancicos">Villancicos</a><a href="#cartas">Cartas</a><a href="#arbolitos">Arbolitos</a><a href="#eventos">Eventos</a><a href="#como-llegar">Cómo llegar</a><a href="#galeria" data-view="gallery">Galerías</a></nav><div class="mini-count" aria-label="Cuenta regresiva para el próximo encuentro"><span>Falta<br>muy poquito</span><div class="mini-time"><span><b id="miniDays">00</b><small>DÍAS</small></span><span><b id="miniHours">00</b><small>HS</small></span><span><b id="miniMinutes">00</b><small>MIN</small></span><span><b id="miniSeconds">00</b><small>SEG</small></span></div></div><button class="menu" aria-label="Abrir menú" aria-expanded="false" onclick="toggleMenu(this)">☰</button></header>
@@ -170,6 +198,36 @@ footer{background:#0c3042;color:#fff;padding:35px 7vw;display:flex;align-items:c
   </div>
   <div class="npf-visit-links"><a href="#como-llegar">Cómo llegar</a><a href="#eventos">Ver agenda</a></div>
 </section>
+<section id="npfHoyCard" class="npf-hoy-card" aria-labelledby="npfHoyTitle" hidden>
+  <div class="npf-hoy-card-main"><span class="npf-hoy-card-icon" aria-hidden="true">★</span><div>
+    <h2 id="npfHoyTitle">Hoy en Parquefield</h2><p id="npfHoyGuest"></p>
+  </div></div><span id="npfHoyTime" class="npf-hoy-card-time"></span>
+</section>
+<script id="npf-hoy-card-js">
+(function(){
+  'use strict';
+  // Cargar solo fechas especiales confirmadas (fecha y horarios de Rosario).
+  const cards = {
+    '2026-12-14': {label:'Nos visita Genaro', start:'20:30', end:'21:00'}
+  };
+  const rosario = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Cordoba',calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  function updateHoy(){
+    const part = Object.fromEntries(rosario.formatToParts(new Date()).map(({type,value})=>[type,value]));
+    const date = part.year+'-'+part.month+'-'+part.day;
+    const localClock = part.hour+':'+part.minute;
+    const event = cards[date];
+    const show = Boolean(event && localClock < event.end);
+    const card = document.getElementById('npfHoyCard');
+    document.getElementById('npfHoyGuest').textContent = show ? event.label : '';
+    document.getElementById('npfHoyTime').textContent = show ? 'De '+event.start+' a '+event.end+' h' : '';
+    card.hidden = !show;
+  }
+  updateHoy();
+  setInterval(updateHoy, 1000);
+  document.addEventListener('visibilitychange',updateHoy);
+  window.addEventListener('pageshow',updateHoy);
+})();
+</script>
 <section class="experience" aria-label="Formas de participar"><div class="experience-grid"><article class="experience-card reveal"><span class="experience-icon">✉</span><h3>Cartas a Papá Noel</h3><p>Escribile a Papá Noel y mandanos una foto de tu cartita.</p><a href="#cartas">Quiero enviar una carta →</a></article><article class="experience-card reveal"><span class="experience-icon">★</span><h3>Arbolitos del barrio</h3><p>Mostranos cómo vive la Navidad en tu casa.</p><a href="#arbolitos">Quiero compartir mi árbol →</a></article><article class="experience-card reveal"><span class="experience-icon">▣</span><h3>Recuerdos en familia</h3><p>Volvé a vivir cada encuentro. Encontrá tus recuerdos en los álbumes por fecha.</p><a href="#galeria" onclick="event.preventDefault();showGalleryView('photos')">Ver las galerías →</a></article></div></section>
 <section class="about" id="nosotros" data-cms-section="about"><div class="about-intro"><div><p class="eye">Nuestra historia</p><h2>Conocé más de nosotros</h2><div class="about-copy"><p id="cmsHistoryIntro1">Navidad Parque Field nace del encuentro de dos herencias: la costumbre familiar de armar pesebres para compartir con la comunidad y el recuerdo vivo de nuestra Nona, Tita Bolognesi.</p><p id="cmsHistoryIntro2">Con su guitarra y su bombo, la Nona recorría el flamante vecindario acompañada por niños y jóvenes, llenando sus calles de villancicos. Años después decidimos recuperar ese espíritu y hacerlo crecer en nuestra esquina de siempre.</p></div></div><blockquote class="belief"><small>La frase que nos guía</small><strong id="cmsHistoryPhrase">Para que la gente vuelva a creer en la Navidad.</strong></blockquote></div><div class="timeline"><article class="moment"><b>Nuestras raíces</b><h3>La tradición de la Nona</h3><p>Su música, los pesebres y el encuentro con los vecinos sembraron una historia que hoy continúa viva.</p></article><article class="moment"><b>2014</b><h3>El primer pesebre</h3><p>Ya instalados en Parque Field, armamos nuestro primer pesebre familiar.</p></article><article class="moment"><b>2023</b><h3>El Buzón de Papá Noel</h3><p>La propuesta se convirtió en un espacio vivo para recibir cartas, deseos e ilusiones.</p></article><article class="moment"><b>2025</b><h3>La Navidad salió a la calle</h3><p>Papá Noel recibió a las familias, visitó instituciones y protagonizó su Caravana.</p></article></div><div class="purpose"><article><h3>Para los niños</h3><p id="cmsChildrenGoal">Encender el asombro y la ilusión, regalándoles recuerdos imborrables.</p></article><article><h3>Para los adultos</h3><p id="cmsAdultGoal">Romper con la rutina y volver a disfrutar como cuando eran chicos.</p></article></div><details><summary>Leer nuestra historia completa</summary><div class="full-story" id="cmsFullStory"><p>En 2014 armamos nuestro primer pesebre familiar en Parque Field.</p><p>Con esa premisa quisimos llevar la tradición navideña a otra escala, sumando luces, color y encuentro comunitario.</p><p>En 2023 llegó el Buzón de Papá Noel y en 2025 Papá Noel salió a la vereda para encontrarse con las familias.</p><p>La esquina se transformó en una fiesta comunitaria y recuperamos los villancicos como parte de nuestros festivales.</p></div></details></section>
 <section class="count" id="cuenta" data-cms-section="countdown"><div><p class="eye">Falta muy poquito</p><h2 id="cmsCountTitle">Nos encontramos el 20 de diciembre</h2></div><div class="times"><div class="time"><b id="days">00</b><span>Días</span></div><div class="time"><b id="hours">00</b><span>Horas</span></div><div class="time"><b id="minutes">00</b><span>Minutos</span></div><div class="time"><b id="seconds">00</b><span>Segundos</span></div></div></section>
