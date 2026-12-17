@@ -563,7 +563,7 @@ $('sendTree').onclick=async()=>{
 
 let galleryPhotos=[],visibleGalleryPhotos=[],galleryIndex=0,activeView='home',galleryFilter='photos';
 let npfFamilyItems=[],npfFamilyBatch=0,npfFamilyBusy=false,npfFamilyError=false;
-const npfFamilyBatches=22,npfFamilyTotal=639;
+const npfFamilyBatches=25,npfFamilyTotal=707;
 function npfPresentFamilyButton(){
  const el=$('npfFamilyMore');if(!el)return;
  el.hidden=galleryFilter!=='photos'||npfFamilyBatch>=npfFamilyBatches;
