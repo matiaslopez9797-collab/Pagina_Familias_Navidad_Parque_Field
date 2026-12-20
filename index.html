@@ -563,7 +563,8 @@ $('sendTree').onclick=async()=>{
 
 let galleryPhotos=[],visibleGalleryPhotos=[],galleryIndex=0,activeView='home',galleryFilter='photos';
 let npfFamilyItems=[],npfFamilyBatch=0,npfFamilyBusy=false,npfFamilyError=false;
-const npfFamilyBatches=26,npfFamilyTotal=704;
+const npfFamilyOrder=[27,28,26,...Array.from({length:25},(_,i)=>i+1)];
+const npfFamilyBatches=npfFamilyOrder.length,npfFamilyTotal=777;
 function npfPresentFamilyButton(){
  const el=$('npfFamilyMore');if(!el)return;
  el.hidden=galleryFilter!=='photos'||npfFamilyBatch>=npfFamilyBatches;
@@ -576,7 +577,7 @@ async function npfLoadNextFamily(){
  npfFamilyBusy=true;npfFamilyError=false;npfPresentFamilyButton();
  const next=npfFamilyBatch+1;
  try{
-  const res=await fetch('./fotos-familiares-v1-'+String(next===1?26:next-1).padStart(2,'0')+'.json');
+  const res=await fetch('./fotos-familiares-v1-'+String(npfFamilyOrder[next-1]).padStart(2,'0')+'.json');
   if(!res.ok)throw new Error('No se pudo cargar');
   const chunk=await res.json();
   if(!Array.isArray(chunk)||!chunk.length||chunk.some(x=>x.kind!=='photo'||!/^data:image\/webp;base64,/.test(x.url)||!/^event-photos\//.test(x.storage_path)))throw new Error('Fotos no válidas');
