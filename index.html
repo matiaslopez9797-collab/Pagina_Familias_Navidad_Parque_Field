@@ -563,8 +563,8 @@ $('sendTree').onclick=async()=>{
 
 let galleryPhotos=[],visibleGalleryPhotos=[],galleryIndex=0,activeView='home',galleryFilter='photos';
 let npfFamilyItems=[],npfFamilyBatch=0,npfFamilyBusy=false,npfFamilyError=false;
-const npfFamilyOrder=[27,28,29,26,...Array.from({length:25},(_,i)=>i+1)];
-const npfFamilyBatches=npfFamilyOrder.length,npfFamilyTotal=824;
+const npfFamilyOrder=[30,31,32,33,34,27,28,29,26,...Array.from({length:25},(_,i)=>i+1)];
+const npfFamilyBatches=npfFamilyOrder.length,npfFamilyTotal=951;
 function npfPresentFamilyButton(){
  const el=$('npfFamilyMore');if(!el)return;
  el.hidden=galleryFilter!=='photos'||npfFamilyBatch>=npfFamilyBatches;
